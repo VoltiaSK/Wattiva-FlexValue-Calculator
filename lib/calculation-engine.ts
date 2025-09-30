@@ -1,341 +1,228 @@
-import { type CountryData, getCountryData } from "./market-data";
-
 export interface SimpleInputs {
-  country: string;
-  mileage: number; // Annual mileage in km
-  consumption: number; // kWh per 100km
+  annual_km: number; // Annual driving distance in km
+  consumption_rate: number; // Energy consumption rate in kWh/100km
+  plugged_hours: number; // Daily plugged-in duration in hours
+  charging_power: number; // Charger power rating in kW
 }
 
 export interface AdvancedInputs {
-  country: string;
-  chargerPower: string; // "3.7" | "7.4" | "11" | "22"
-  weeklySchedule: boolean[][]; // 7x24 grid
-  hasPV: boolean;
-  pvCapacity: string;
-  hasWorkCharging: boolean;
-  mileage: number; // Annual mileage in km
-  consumption: number; // kWh per 100km
+  annual_km: number; // Annual driving distance in km
+  consumption_rate: number; // Energy consumption rate in kWh/100km
+  plugged_hours: number; // Daily plugged-in duration in hours
+  charging_power: number; // Charger power rating in kW
 }
 
 export interface EarningsResult {
-  netEarnings: number;
-  billSavings: number;
-  marketRewards: number;
-  co2Savings: number;
-  annualEnergyConsumption: number; // kWh per year
+  reward: number; // Annual reward in EUR
+  energy_consumption: number; // Annual energy consumption in kWh
+  flexibility_factor: number; // Flexibility factor (0-1)
+  meets_energy_threshold: boolean; // Energy >= 100 kWh/year
+  meets_availability_threshold: boolean; // Plugged hours >= 4 hours/day
   currency: string;
-  breakdown: {
-    intradayArbitrage: number;
-  };
   range: {
     low: number;
     typical: number;
     high: number;
   };
   keyDrivers: string[];
-  marketParticipationRate: number;
-  flexibilityScore: string;
-  volatilityBenefit: string;
-}
-
-// A new interface for normalized parameters, used by the core calculation logic
-interface CalculationParameters {
-  countryData: CountryData;
-  chargerPowerKw: number;
-  availabilityHours: number;
-  flexibilityFactor: number;
-  mileage: number;
-  consumption: number;
-  hasPV: boolean;
-  hasWorkCharging: boolean;
-  weeklySchedule: boolean[][];
 }
 
 /**
- * Calculates the annual energy consumption based on mileage and consumption rate.
+ * Calculates the annual energy consumption based on annual distance and consumption rate.
  */
 function getAnnualEnergyConsumption(
-  mileage: number,
-  consumption: number
+  annual_km: number,
+  consumption_rate: number
 ): number {
-  return (mileage * consumption) / 100;
+  return (annual_km * consumption_rate) / 100;
 }
 
 /**
- * Normalizes advanced inputs and derives key calculation parameters.
+ * Calculates the flexibility factor based on plugged hours and charging power.
+ * Formula: (Plugged_Hours × Charging_Power) / (Plugged_Hours × Charging_Power + 84)
  */
-function getAdvancedParameters(inputs: AdvancedInputs): CalculationParameters {
-  const countryData = getCountryData(inputs.country)!;
-  const chargerPowerKw = Number.parseFloat(inputs.chargerPower);
-  const totalHours = inputs.weeklySchedule.flat().filter(Boolean).length;
-  const availabilityHours = totalHours / 7; // Average per day
-  const flexibilityFactor = Math.min(1.0, availabilityHours / 12);
-
-  return {
-    countryData,
-    chargerPowerKw,
-    availabilityHours,
-    flexibilityFactor,
-    mileage: inputs.mileage,
-    consumption: inputs.consumption,
-    hasPV: inputs.hasPV,
-    hasWorkCharging: inputs.hasWorkCharging,
-    weeklySchedule: inputs.weeklySchedule,
-  };
+function getFlexibilityFactor(
+  plugged_hours: number,
+  charging_power: number
+): number {
+  const hp_product = plugged_hours * charging_power;
+  return hp_product / (hp_product + 84);
 }
 
 /**
- * Creates a set of parameters for the simple calculation based on user inputs and sensible defaults.
+ * Calculates the grid reward using the specified formula.
+ * Formula: IF(OR(E < 100, Plugged_Hours < 4), 0,
+ *          MAX(0, MIN(250, 0.096 * (E - 100) * Flexibility)))
  */
-function getSimpleParameters(inputs: SimpleInputs): CalculationParameters {
-  const countryData = getCountryData(inputs.country)!;
-  // Assume an average home charger and overnight availability
-  const chargerPowerKw = 7.4;
-  const availabilityHours = 10;
-  const flexibilityFactor = 0.8;
-
-  // Create a default weekly schedule for overnight charging (10 PM to 8 AM)
-  const weeklySchedule = Array(7)
-    .fill(null)
-    .map(() =>
-      Array(24)
-        .fill(false)
-        .map((_, hour) => hour >= 22 || hour < 8)
-    );
-
-  return {
-    countryData,
-    chargerPowerKw,
-    availabilityHours,
-    flexibilityFactor,
-    mileage: inputs.mileage,
-    consumption: inputs.consumption,
-    hasPV: false,
-    hasWorkCharging: false,
-    weeklySchedule,
-  };
-}
-
-/**
- * Calculates potential bill savings.
- * It prioritizes the detailed hourly savings, but falls back to a simpler peak/off-peak calculation if detailed data isn't available.
- */
-function calculateBillSavings(params: CalculationParameters): number {
-  // If we have detailed hourly savings, use them
-  if (params.countryData.hourlySavings.length > 0) {
-    const weeklySavingsKWh = params.weeklySchedule
-      .map((dailySchedule, dayIndex) => {
-        const dayOfWeek = [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-          "Sunday",
-        ][dayIndex];
-        return dailySchedule
-          .map((isAvailable, hour) => {
-            if (isAvailable) {
-              const saving = params.countryData.hourlySavings.find(
-                (s) => s.day_of_week === dayOfWeek && s.hour === hour
-              );
-              return saving ? saving.hourly_savings_kWh : 0;
-            }
-            return 0;
-          })
-          .reduce((sum, hourlySaving) => sum + hourlySaving, 0);
-      })
-      .reduce((sum, dailySaving) => sum + dailySaving, 0);
-    return weeklySavingsKWh * 52 * params.countryData.offPeakTariff; // Using offPeakTariff as an average price for kWh saved
+function calculateGridReward(
+  energy_consumption: number,
+  plugged_hours: number,
+  flexibility_factor: number
+): number {
+  // Check threshold gates
+  const meets_energy_threshold = energy_consumption >= 100;
+  const meets_availability_threshold = plugged_hours >= 4;
+  
+  if (!meets_energy_threshold || !meets_availability_threshold) {
+    return 0;
   }
-
-  // Fallback to the old calculation method if no detailed data is available
-  const annualEnergyConsumption = getAnnualEnergyConsumption(
-    params.mileage,
-    params.consumption
-  );
-  const dailyEnergyNeed = annualEnergyConsumption / 365;
-  const naiveCostPerDay = dailyEnergyNeed * params.countryData.peakTariff;
-  const optimizedCostPerDay = dailyEnergyNeed * params.countryData.offPeakTariff;
-  const dailySavings =
-    (naiveCostPerDay - optimizedCostPerDay) * params.flexibilityFactor;
-  return dailySavings * 365;
+  
+  // Calculate base reward
+  const base_reward = 0.096 * (energy_consumption - 100) * flexibility_factor;
+  
+  // Apply bounds and round
+  return Math.max(0, Math.min(250, Math.round(base_reward)));
 }
 
 /**
- * Calculates potential rewards from participating in grid services.
- */
-function calculateMarketRewards(
-  params: CalculationParameters
-): EarningsResult["breakdown"] {
-  const annualEnergyConsumption = getAnnualEnergyConsumption(
-    params.mileage,
-    params.consumption
-  );
-  const dailyEnergyNeed = annualEnergyConsumption / 365;
-  const shiftableEnergy = Math.min(
-    dailyEnergyNeed,
-    params.chargerPowerKw * params.availabilityHours
-  );
-  const intradayArbitrage =
-    (shiftableEnergy *
-      params.countryData.avgIntradaySpread *
-      365 *
-      params.flexibilityFactor) /
-    1000;
-
-  return {
-    intradayArbitrage: intradayArbitrage * params.countryData.performanceFactor,
-  };
-}
-
-/**
- * Calculates CO2 savings from smart charging.
- */
-function calculateCO2Savings(params: CalculationParameters): number {
-  const dailyEnergyShift = 15 * params.flexibilityFactor; // kWh
-  const co2IntensityDiff = 0.2; // kg CO2/kWh
-  const dailyCO2Savings = dailyEnergyShift * co2IntensityDiff;
-  return dailyCO2Savings * 365;
-}
-
-/**
- * Generates human-readable explanations of the key factors driving the earnings potential.
+ * Generates human-readable explanations of the key factors driving the reward.
  */
 function generateKeyDrivers(
-  params: CalculationParameters,
-  mode: "simple" | "advanced"
+  energy_consumption: number,
+  plugged_hours: number,
+  charging_power: number,
+  flexibility_factor: number,
+  reward: number
 ): string[] {
   const drivers: string[] = [];
 
-  if (mode === "simple") {
-    drivers.push(
-      `Based on your mileage of ${params.mileage.toLocaleString()} km`
-    );
-    drivers.push(`Using an average ${params.chargerPowerKw} kW charger`);
-    drivers.push("Assuming 10 hours of overnight flexibility");
+  // Energy consumption driver
+  if (energy_consumption < 100) {
+    drivers.push(`Energy consumption below threshold (${Math.round(energy_consumption)} kWh < 100 kWh)`);
+  } else if (energy_consumption < 1000) {
+    drivers.push(`Low energy consumption (${Math.round(energy_consumption)} kWh/year)`);
+  } else if (energy_consumption < 3000) {
+    drivers.push(`Moderate energy consumption (${Math.round(energy_consumption)} kWh/year)`);
   } else {
-    if (params.chargerPowerKw >= 11) {
-      drivers.push(`Your ${params.chargerPowerKw} kW charger provides excellent flexibility`);
-    } else if (params.chargerPowerKw >= 22) {
-      drivers.push(`Your ${params.chargerPowerKw} kW charger provides perfect flexibility`);
-    } else if (params.chargerPowerKw >= 7.4) {
-      drivers.push(`Your ${params.chargerPowerKw} kW charger provides great flexibility`);
-    } else if (params.chargerPowerKw >= 3.7) {
-      drivers.push(`Your ${params.chargerPowerKw} kW charger provides good flexibility`);
-    } else {
-      drivers.push("Your charger provides basic flexibility");
-    }
+    drivers.push(`High energy consumption (${Math.round(energy_consumption)} kWh/year)`);
+  }
 
-    if (params.availabilityHours >= 10) {
-      drivers.push(
-        `You are available ${Math.round(params.availabilityHours)} hours daily`
-      );
-    } else if (params.availabilityHours >= 6) {
-      drivers.push(
-        `Moderate availability of ${Math.round(
-          params.availabilityHours
-        )} hours daily`
-      );
-    } else {
-      drivers.push(
-        `Limited availability of ${Math.round(
-          params.availabilityHours
-        )} hours daily`
-      );
-    }
+  // Availability driver
+  if (plugged_hours < 4) {
+    drivers.push(`Insufficient plugged-in time (${plugged_hours}h < 4h daily)`);
+  } else if (plugged_hours < 8) {
+    drivers.push(`Basic availability (${plugged_hours}h daily)`);
+  } else if (plugged_hours < 16) {
+    drivers.push(`Good availability (${plugged_hours}h daily)`);
+  } else {
+    drivers.push(`Excellent availability (${plugged_hours}h daily)`);
+  }
 
-    if (params.countryData.volatilityFactor > 0.25) {
-      drivers.push("Your region has high price volatility");
-    } else {
-      drivers.push("Your region has moderate price volatility");
-    }
+  // Charging power driver
+  if (charging_power < 7) {
+    drivers.push(`Standard charger (${charging_power} kW)`);
+  } else if (charging_power < 11) {
+    drivers.push(`Fast charger (${charging_power} kW)`);
+  } else {
+    drivers.push(`Rapid charger (${charging_power} kW)`);
+  }
+
+  // Flexibility driver
+  if (flexibility_factor < 0.3) {
+    drivers.push(`Low flexibility score (${Math.round(flexibility_factor * 100)}%)`);
+  } else if (flexibility_factor < 0.7) {
+    drivers.push(`Moderate flexibility score (${Math.round(flexibility_factor * 100)}%)`);
+  } else {
+    drivers.push(`High flexibility score (${Math.round(flexibility_factor * 100)}%)`);
+  }
+
+  // Reward driver
+  if (reward === 0) {
+    drivers.push("No reward - thresholds not met");
+  } else if (reward < 50) {
+    drivers.push(`Low reward potential (${reward} EUR/year)`);
+  } else if (reward < 150) {
+    drivers.push(`Moderate reward potential (${reward} EUR/year)`);
+  } else if (reward < 250) {
+    drivers.push(`High reward potential (${reward} EUR/year)`);
+  } else {
+    drivers.push("Maximum reward (250 EUR/year cap)");
   }
 
   return drivers;
 }
 
 /**
- * Core calculation function that processes the normalized parameters.
+ * Core calculation function that processes the inputs and returns the result.
  */
 function runCalculation(
-  params: CalculationParameters,
-  mode: "simple" | "advanced"
+  annual_km: number,
+  consumption_rate: number,
+  plugged_hours: number,
+  charging_power: number
 ): EarningsResult {
-  const billSavings = calculateBillSavings(params);
-  const marketRewardsBreakdown = calculateMarketRewards(params);
-  const totalMarketRewards = Object.values(marketRewardsBreakdown).reduce(
-    (sum, val) => sum + val,
-    0
-  );
-  const co2Savings = calculateCO2Savings(params);
-  const annualEnergyConsumption = getAnnualEnergyConsumption(
-    params.mileage,
-    params.consumption
-  );
+  const energy_consumption = getAnnualEnergyConsumption(annual_km, consumption_rate);
+  const flexibility_factor = getFlexibilityFactor(plugged_hours, charging_power);
+  const reward = calculateGridReward(energy_consumption, plugged_hours, flexibility_factor);
+  
+  const meets_energy_threshold = energy_consumption >= 100;
+  const meets_availability_threshold = plugged_hours >= 4;
 
-  let bonusMultiplier = 1.0;
-  if (params.hasPV) bonusMultiplier += 0.15;
-  if (params.hasWorkCharging) bonusMultiplier += 0.1;
-
-  const grossEarnings = (billSavings + totalMarketRewards) * bonusMultiplier;
-  const wattivaFee = 0.3;
-  const netEarnings = grossEarnings * (1 - wattivaFee);
-
-  const volatility = params.countryData.volatilityFactor;
-  const low = netEarnings * (1 - volatility);
-  const high = netEarnings * (1 + volatility);
-
-  const flexibilityScore =
-    params.availabilityHours >= 12
-      ? "High"
-      : params.availabilityHours >= 6
-      ? "Medium"
-      : "Basic";
-
-  const volatilityBenefit =
-    params.countryData.volatilityFactor > 0.25 ? "High" : "Medium";
+  // Calculate range with some variance for uncertainty
+  const variance = reward * 0.1; // ±10% variance
+  const low = Math.max(0, Math.round(reward - variance));
+  const high = Math.min(250, Math.round(reward + variance));
 
   return {
-    netEarnings,
-    billSavings: billSavings * bonusMultiplier * (1 - wattivaFee),
-    marketRewards: totalMarketRewards * bonusMultiplier * (1 - wattivaFee),
-    co2Savings,
-    annualEnergyConsumption,
-    currency: params.countryData.currency,
-    breakdown: {
-      intradayArbitrage:
-        marketRewardsBreakdown.intradayArbitrage *
-        bonusMultiplier *
-        (1 - wattivaFee),
-    },
+    reward,
+    energy_consumption,
+    flexibility_factor,
+    meets_energy_threshold,
+    meets_availability_threshold,
+    currency: "EUR",
     range: {
-      low: Math.round(low),
-      typical: Math.round(netEarnings),
-      high: Math.round(high),
+      low,
+      typical: reward,
+      high,
     },
-    keyDrivers: generateKeyDrivers(params, mode),
-    marketParticipationRate: 0.75, // 75%
-    flexibilityScore,
-    volatilityBenefit,
+    keyDrivers: generateKeyDrivers(
+      energy_consumption,
+      plugged_hours,
+      charging_power,
+      flexibility_factor,
+      reward
+    ),
   };
 }
 
 export function calculateEarningsSimple(
   inputs: SimpleInputs
 ): EarningsResult | null {
-  const countryData = getCountryData(inputs.country);
-  if (!countryData) return null;
-  const params = getSimpleParameters(inputs);
-  return runCalculation(params, "simple");
+  // Validate inputs
+  if (
+    inputs.annual_km < 1000 || inputs.annual_km > 50000 ||
+    inputs.consumption_rate < 10 || inputs.consumption_rate > 25 ||
+    inputs.plugged_hours < 4 || inputs.plugged_hours > 24 ||
+    inputs.charging_power < 3 || inputs.charging_power > 11
+  ) {
+    return null;
+  }
+
+  return runCalculation(
+    inputs.annual_km,
+    inputs.consumption_rate,
+    inputs.plugged_hours,
+    inputs.charging_power
+  );
 }
 
 export function calculateEarningsAdvanced(
   inputs: AdvancedInputs
 ): EarningsResult | null {
-  const countryData = getCountryData(inputs.country);
-  if (!countryData) return null;
-  const params = getAdvancedParameters(inputs);
-  return runCalculation(params, "advanced");
+  // Validate inputs
+  if (
+    inputs.annual_km < 1000 || inputs.annual_km > 50000 ||
+    inputs.consumption_rate < 10 || inputs.consumption_rate > 25 ||
+    inputs.plugged_hours < 4 || inputs.plugged_hours > 24 ||
+    inputs.charging_power < 3 || inputs.charging_power > 11
+  ) {
+    return null;
+  }
+
+  return runCalculation(
+    inputs.annual_km,
+    inputs.consumption_rate,
+    inputs.plugged_hours,
+    inputs.charging_power
+  );
 }
