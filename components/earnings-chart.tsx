@@ -3,21 +3,15 @@
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
 
 interface EarningsChartProps {
-  billSavings: number
-  marketRewards: number
+  reward: number
   currency: string
 }
 
-export function EarningsChart({ billSavings, marketRewards, currency }: EarningsChartProps) {
+export function EarningsChart({ reward, currency }: EarningsChartProps) {
   const data = [
     {
-      name: "Bill Savings",
-      value: Math.round(billSavings),
-      fill: "#06b6d4",
-    },
-    {
-      name: "Market Rewards",
-      value: Math.round(marketRewards),
+      name: "Grid Rewards",
+      value: Math.round(reward),
       fill: "#a855f7",
     },
   ]

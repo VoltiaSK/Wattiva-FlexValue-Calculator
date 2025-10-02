@@ -5,6 +5,13 @@ export interface SimpleInputs {
   charging_power: number; // Charger power rating in kW
 }
 
+export interface ValueFirstInputs {
+  annual_km: number; // Annual driving distance in km
+  consumption_rate: number; // Energy consumption rate in kWh/100km
+  plugged_hours: number; // Daily plugged-in duration in hours (from parking pattern)
+  charging_power: number; // Charger power rating in kW
+}
+
 export interface AdvancedInputs {
   annual_km: number; // Annual driving distance in km
   consumption_rate: number; // Energy consumption rate in kWh/100km
@@ -194,6 +201,27 @@ export function calculateEarningsSimple(
     inputs.consumption_rate < 10 || inputs.consumption_rate > 25 ||
     inputs.plugged_hours < 4 || inputs.plugged_hours > 24 ||
     inputs.charging_power < 3 || inputs.charging_power > 11
+  ) {
+    return null;
+  }
+
+  return runCalculation(
+    inputs.annual_km,
+    inputs.consumption_rate,
+    inputs.plugged_hours,
+    inputs.charging_power
+  );
+}
+
+export function calculateEarningsValueFirst(
+  inputs: ValueFirstInputs
+): EarningsResult | null {
+  // More lenient validation for user-friendly experience
+  if (
+    inputs.annual_km < 1000 || inputs.annual_km > 100000 ||
+    inputs.consumption_rate < 8 || inputs.consumption_rate > 35 ||
+    inputs.plugged_hours < 0 || inputs.plugged_hours > 24 ||
+    inputs.charging_power < 2 || inputs.charging_power > 22
   ) {
     return null;
   }
