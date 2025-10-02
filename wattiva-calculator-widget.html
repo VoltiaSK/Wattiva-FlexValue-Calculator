@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wattiva EV Kalkulačka</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .wattiva-calculator {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 24px 16px;
+            background: #ffffff;
+            color: #333333;
+        }
+
+        .wattiva-calculator h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1E123B;
+            text-align: center;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .wattiva-calculator .subtitle {
+            font-size: 1rem;
+            color: #666666;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .earnings-display {
+            background: linear-gradient(135deg, #5826F8 0%, #A086F9 100%);
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px rgba(88, 38, 248, 0.15);
+        }
+
+        .earnings-amount {
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 4px;
+        }
+
+        .earnings-period {
+            font-size: 1.25rem;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .earnings-description {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .threshold-warning {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-top: 12px;
+            display: inline-block;
+        }
+
+        .controls-container {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .input-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1E123B;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            color: #5826F8;
+        }
+
+        .range-input {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        .range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #5826F8;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .range-input::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #5826F8;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .range-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .range-min, .range-max {
+            font-size: 0.75rem;
+            color: #9CA3AF;
+        }
+
+        .range-value {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #5826F8;
+        }
+
+        .energy-info {
+            font-size: 0.75rem;
+            color: #9CA3AF;
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        .button-group {
+            display: grid;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .button-group.availability {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .button-group.charging {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .option-button {
+            padding: 12px 8px;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .option-button:hover {
+            border-color: rgba(88, 38, 248, 0.5);
+        }
+
+        .option-button.active {
+            border-color: #5826F8;
+            background: rgba(88, 38, 248, 0.05);
+        }
+
+        .option-button .label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1E123B;
+            margin-bottom: 2px;
+        }
+
+        .option-button .value {
+            font-size: 0.75rem;
+            color: #9CA3AF;
+        }
+
+        .environmental-note {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.875rem;
+            color: #666666;
+            margin-bottom: 20px;
+        }
+
+        .leaf-icon {
+            width: 16px;
+            height: 16px;
+            color: #10B981;
+        }
+
+        .cta-button {
+            width: 100%;
+            background: #5826F8;
+            color: white;
+            font-weight: 600;
+            font-size: 1.125rem;
+            padding: 16px 32px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+            box-shadow: 0 4px 12px rgba(88, 38, 248, 0.25);
+        }
+
+        .cta-button:hover {
+            opacity: 0.9;
+        }
+
+        @media (max-width: 640px) {
+            .wattiva-calculator {
+                padding: 16px 12px;
+            }
+            
+            .wattiva-calculator h1 {
+                font-size: 2rem;
+            }
+            
+            .earnings-amount {
+                font-size: 2.5rem;
+            }
+            
+            .button-group.availability {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wattiva-calculator" id="wattiva-calculator">
+        <div class="text-center">
+            <h1>Vypočítaj si svoje príjmy z EV</h1>
+            <p class="subtitle">
+                Zisti, koľko by si mohol zarobiť ročne s Wattivou
+            </p>
+        </div>
+
+        <div class="earnings-display">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 4px;">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                </svg>
+                <span class="earnings-amount" id="earnings-amount">€0</span>
+            </div>
+            <p class="earnings-period">/rok</p>
+            <p class="earnings-description">Tvoj odhadovaný ročný príjem s Wattivou</p>
+            <div id="threshold-warning" class="threshold-warning" style="display: none;"></div>
+        </div>
+
+        <div class="controls-container">
+            <div class="input-group">
+                <div class="input-label">
+                    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <label>Ročná vzdialenosť jazdy</label>
+                </div>
+                <input type="range" min="1000" max="50000" step="1000" value="20000" class="range-input" id="annual-km">
+                <div class="range-labels">
+                    <span class="range-min">1,000 km</span>
+                    <span class="range-value" id="annual-km-value">20,000 km/rok</span>
+                    <span class="range-max">50,000 km</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="input-label">
+                    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <label>Spotreba energie</label>
+                </div>
+                <input type="range" min="10" max="25" step="1" value="18" class="range-input" id="consumption">
+                <div class="range-labels">
+                    <span class="range-min">10 kWh/100km</span>
+                    <span class="range-value" id="consumption-value">18 kWh/100km</span>
+                    <span class="range-max">25 kWh/100km</span>
+                </div>
+                <p class="energy-info">
+                    Ročne: <span id="annual-energy">3,600 kWh/rok</span>
+                </p>
+            </div>
+
+            <div class="input-group">
+                <div class="input-label">
+                    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <label>Denný čas pripojenia</label>
+                </div>
+                <input type="range" min="4" max="24" step="1" value="14" class="range-input" id="plugged-hours">
+                <div class="range-labels">
+                    <span class="range-min">4h</span>
+                    <span class="range-value" id="plugged-hours-value">14h/deň</span>
+                    <span class="range-max">24h</span>
+                </div>
+                <div class="button-group availability">
+                    <button class="option-button" data-hours="20">
+                        <div class="label">Väčšinou doma</div>
+                        <div class="value">20h</div>
+                    </button>
+                    <button class="option-button active" data-hours="14">
+                        <div class="label">Pravidelný dochádzač</div>
+                        <div class="value">14h</div>
+                    </button>
+                    <button class="option-button" data-hours="6">
+                        <div class="label">Často preč</div>
+                        <div class="value">6h</div>
+                    </button>
+                    <button class="option-button" data-hours="3">
+                        <div class="label">Zriedka doma</div>
+                        <div class="value">3h</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="input-label">
+                    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM7 3H5a2 2 0 00-2 2v12a4 4 0 004 4h2a2 2 0 002-2V5a2 2 0 00-2-2z"></path>
+                    </svg>
+                    <label>Výkon nabíjačky</label>
+                </div>
+                <div class="button-group charging">
+                    <button class="option-button" data-power="3.7">
+                        <div class="label">3.7 kW</div>
+                        <div class="value">Štandardná</div>
+                    </button>
+                    <button class="option-button active" data-power="7.4">
+                        <div class="label">7.4 kW</div>
+                        <div class="value">Rýchla</div>
+                    </button>
+                    <button class="option-button" data-power="11">
+                        <div class="label">11 kW</div>
+                        <div class="value">Veľmi rýchla</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="environmental-note">
+            <svg class="leaf-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+            </svg>
+            <p>Pomáhaš integrovať obnoviteľnú energiu a znižovať emisie</p>
+        </div>
+
+        <button class="cta-button" id="cta-button" onclick="handleSignup()">
+            Začni zarábať €0/rok
+        </button>
+    </div>
+
+    <script>
+        // State variables
+        let annualKm = 20000;
+        let consumption = 18;
+        let pluggedHours = 14;
+        let chargingPower = 7.4;
+
+        // DOM elements
+        const annualKmSlider = document.getElementById('annual-km');
+        const consumptionSlider = document.getElementById('consumption');
+        const pluggedHoursSlider = document.getElementById('plugged-hours');
+        
+        const annualKmValue = document.getElementById('annual-km-value');
+        const consumptionValue = document.getElementById('consumption-value');
+        const pluggedHoursValue = document.getElementById('plugged-hours-value');
+        const annualEnergyValue = document.getElementById('annual-energy');
+        const earningsAmount = document.getElementById('earnings-amount');
+        const thresholdWarning = document.getElementById('threshold-warning');
+        const ctaButton = document.getElementById('cta-button');
+
+        // Calculation function
+        function calculateEarnings() {
+            const annualEnergy = (annualKm * consumption) / 100;
+            
+            const meetsEnergyThreshold = annualEnergy >= 100;
+            const meetsAvailabilityThreshold = pluggedHours >= 4;
+            
+            if (!meetsEnergyThreshold || !meetsAvailabilityThreshold) {
+                return { earnings: 0, annualEnergy, meetsEnergyThreshold, meetsAvailabilityThreshold };
+            }
+            
+            const hpProduct = pluggedHours * chargingPower;
+            const flexibilityFactor = hpProduct / (hpProduct + 84);
+            
+            const baseReward = 0.096 * (annualEnergy - 100) * flexibilityFactor;
+            const finalReward = Math.max(0, Math.min(250, Math.round(baseReward)));
+            
+            return { earnings: finalReward, annualEnergy, meetsEnergyThreshold, meetsAvailabilityThreshold };
+        }
+
+        // Update display function
+        function updateDisplay() {
+            const result = calculateEarnings();
+            const { earnings, annualEnergy, meetsEnergyThreshold, meetsAvailabilityThreshold } = result;
+            
+            // Update earnings display
+            earningsAmount.textContent = `€${earnings}`;
+            ctaButton.textContent = `Začni zarábať €${earnings}/rok`;
+            
+            // Update annual energy display
+            annualEnergyValue.textContent = `${Math.round(annualEnergy).toLocaleString()} kWh/rok`;
+            
+            // Show/hide threshold warning
+            const meetsThresholds = meetsEnergyThreshold && meetsAvailabilityThreshold;
+            if (!meetsThresholds && earnings === 0) {
+                let warningText = '';
+                if (!meetsEnergyThreshold && !meetsAvailabilityThreshold) {
+                    warningText = 'Potrebuješ minimálne 100 kWh/rok a 4h/deň pripojenia';
+                } else if (!meetsEnergyThreshold) {
+                    warningText = 'Potrebuješ minimálne 100 kWh/rok';
+                } else {
+                    warningText = 'Potrebuješ minimálne 4 hodiny/deň pripojenia';
+                }
+                thresholdWarning.textContent = warningText;
+                thresholdWarning.style.display = 'inline-block';
+            } else {
+                thresholdWarning.style.display = 'none';
+            }
+        }
+
+        // Event listeners for sliders
+        annualKmSlider.addEventListener('input', function() {
+            annualKm = Number(this.value);
+            annualKmValue.textContent = `${annualKm.toLocaleString()} km/rok`;
+            updateDisplay();
+        });
+
+        consumptionSlider.addEventListener('input', function() {
+            consumption = Number(this.value);
+            consumptionValue.textContent = `${consumption} kWh/100km`;
+            updateDisplay();
+        });
+
+        pluggedHoursSlider.addEventListener('input', function() {
+            pluggedHours = Number(this.value);
+            pluggedHoursValue.textContent = `${pluggedHours}h/deň`;
+            updateDisplay();
+            updateAvailabilityButtons();
+        });
+
+        // Event listeners for availability buttons
+        function updateAvailabilityButtons() {
+            const availabilityButtons = document.querySelectorAll('.button-group.availability .option-button');
+            availabilityButtons.forEach(button => {
+                const hours = Number(button.getAttribute('data-hours'));
+                if (hours === pluggedHours) {
+                    button.classList.add('active');
+                } else {
+                    button.classList.remove('active');
+                }
+            });
+        }
+
+        document.querySelectorAll('.button-group.availability .option-button').forEach(button => {
+            button.addEventListener('click', function() {
+                const hours = Number(this.getAttribute('data-hours'));
+                pluggedHours = hours;
+                pluggedHoursSlider.value = hours;
+                pluggedHoursValue.textContent = `${hours}h/deň`;
+                updateDisplay();
+                updateAvailabilityButtons();
+            });
+        });
+
+        // Event listeners for charging power buttons
+        function updateChargingButtons() {
+            const chargingButtons = document.querySelectorAll('.button-group.charging .option-button');
+            chargingButtons.forEach(button => {
+                const power = Number(button.getAttribute('data-power'));
+                if (power === chargingPower) {
+                    button.classList.add('active');
+                } else {
+                    button.classList.remove('active');
+                }
+            });
+        }
+
+        document.querySelectorAll('.button-group.charging .option-button').forEach(button => {
+            button.addEventListener('click', function() {
+                const power = Number(this.getAttribute('data-power'));
+                chargingPower = power;
+                updateDisplay();
+                updateChargingButtons();
+            });
+        });
+
+        // CTA button handler - customize this for your needs
+        function handleSignup() {
+            // Option 1: Redirect to testers form
+            window.open('https://www.wattiva.sk/#testers-form', '_blank');
+            
+            // Option 2: Trigger a Webflow form or modal
+            // You can customize this based on your Webflow setup
+            
+            // Option 3: Send analytics event
+            if (typeof gtag !== 'undefined') {
+                gtag('event', 'calculator_signup_click', {
+                    'annual_km': annualKm,
+                    'consumption': consumption,
+                    'plugged_hours': pluggedHours,
+                    'charging_power': chargingPower,
+                    'estimated_earnings': calculateEarnings().earnings
+                });
+            }
+        }
+
+        // Initialize display
+        updateDisplay();
+        updateAvailabilityButtons();
+        updateChargingButtons();
+
+        // Auto-update calculation every few seconds to handle any edge cases
+        setInterval(updateDisplay, 5000);
+    </script>
+</body>
+</html>

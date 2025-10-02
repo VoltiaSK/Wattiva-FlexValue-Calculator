@@ -1,0 +1,384 @@
+<!-- Wattiva EV Calculator Embed Code -->
+<!-- Copy this entire code block into a Webflow Embed element -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<div class="wattiva-calculator-embed" id="wattiva-calculator-embed">
+    <div class="wattiva-header">
+        <h2>Vypočítaj si svoje príjmy z EV</h2>
+        <p>Zisti, koľko by si mohol zarobiť ročne s Wattivou</p>
+    </div>
+
+    <div class="wattiva-earnings">
+        <div class="wattiva-earnings-content">
+            <span class="wattiva-amount" id="wattiva-amount">€0</span>
+            <span class="wattiva-period">/rok</span>
+        </div>
+        <p class="wattiva-description">Tvoj odhadovaný ročný príjem</p>
+        <div id="wattiva-warning" class="wattiva-warning" style="display: none;"></div>
+    </div>
+
+    <div class="wattiva-controls">
+        <div class="wattiva-input">
+            <label>Ročná vzdialenosť jazdy</label>
+            <input type="range" min="1000" max="50000" step="1000" value="20000" id="wattiva-km">
+            <div class="wattiva-value" id="wattiva-km-val">20,000 km/rok</div>
+        </div>
+
+        <div class="wattiva-input">
+            <label>Spotreba energie</label>
+            <input type="range" min="10" max="25" step="1" value="18" id="wattiva-consumption">
+            <div class="wattiva-value" id="wattiva-consumption-val">18 kWh/100km</div>
+        </div>
+
+        <div class="wattiva-input">
+            <label>Denný čas pripojenia</label>
+            <input type="range" min="4" max="24" step="1" value="14" id="wattiva-hours">
+            <div class="wattiva-value" id="wattiva-hours-val">14h/deň</div>
+            <div class="wattiva-buttons">
+                <button data-hours="20">Väčšinou doma</button>
+                <button data-hours="14" class="active">Pravidelne</button>
+                <button data-hours="6">Často preč</button>
+            </div>
+        </div>
+
+        <div class="wattiva-input">
+            <label>Výkon nabíjačky</label>
+            <div class="wattiva-buttons">
+                <button data-power="3.7">3.7 kW</button>
+                <button data-power="7.4" class="active">7.4 kW</button>
+                <button data-power="11">11 kW</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="wattiva-cta" id="wattiva-cta" onclick="wattivaSignup()">
+        Začni zarábať €0/rok
+    </button>
+</div>
+
+<style>
+.wattiva-calculator-embed {
+    font-family: 'Inter', sans-serif;
+    max-width: 100%;
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    color: #333;
+}
+
+.wattiva-header h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #1E123B;
+    text-align: center;
+    margin: 0 0 8px 0;
+}
+
+.wattiva-header p {
+    color: #666;
+    text-align: center;
+    margin: 0 0 20px 0;
+}
+
+.wattiva-earnings {
+    background: linear-gradient(135deg, #5826F8 0%, #A086F9 100%);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.wattiva-earnings-content {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.wattiva-amount {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: white;
+}
+
+.wattiva-period {
+    font-size: 1.2rem;
+    color: white;
+    font-weight: 600;
+}
+
+.wattiva-description {
+    color: rgba(255,255,255,0.9);
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.wattiva-warning {
+    background: rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.9);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    margin-top: 12px;
+}
+
+.wattiva-controls {
+    space-y: 20px;
+}
+
+.wattiva-input {
+    margin-bottom: 20px;
+}
+
+.wattiva-input label {
+    display: block;
+    font-weight: 600;
+    color: #1E123B;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.wattiva-input input[type="range"] {
+    width: 100%;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 3px;
+    outline: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+.wattiva-input input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #5826F8;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.wattiva-input input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: #5826F8;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+}
+
+.wattiva-value {
+    text-align: center;
+    font-weight: 600;
+    color: #5826F8;
+    font-size: 1.1rem;
+    margin-top: 8px;
+}
+
+.wattiva-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+.wattiva-buttons button {
+    flex: 1;
+    padding: 8px 12px;
+    border: 2px solid #e5e7eb;
+    background: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1E123B;
+    transition: all 0.2s ease;
+    min-width: 0;
+}
+
+.wattiva-buttons button:hover {
+    border-color: #5826F8;
+}
+
+.wattiva-buttons button.active {
+    border-color: #5826F8;
+    background: rgba(88, 38, 248, 0.1);
+}
+
+.wattiva-cta {
+    width: 100%;
+    background: #5826F8;
+    color: white;
+    font-weight: 600;
+    font-size: 1.1rem;
+    padding: 16px 24px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    margin-top: 20px;
+}
+
+.wattiva-cta:hover {
+    opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+    .wattiva-calculator-embed {
+        padding: 16px;
+    }
+    
+    .wattiva-header h2 {
+        font-size: 1.5rem;
+    }
+    
+    .wattiva-amount {
+        font-size: 2rem;
+    }
+    
+    .wattiva-buttons {
+        flex-direction: column;
+    }
+}
+</style>
+
+<script>
+(function() {
+    // State
+    let wattivaState = {
+        annualKm: 20000,
+        consumption: 18,
+        pluggedHours: 14,
+        chargingPower: 7.4
+    };
+
+    // Elements
+    const elements = {
+        amount: document.getElementById('wattiva-amount'),
+        warning: document.getElementById('wattiva-warning'),
+        cta: document.getElementById('wattiva-cta'),
+        kmSlider: document.getElementById('wattiva-km'),
+        kmValue: document.getElementById('wattiva-km-val'),
+        consumptionSlider: document.getElementById('wattiva-consumption'),
+        consumptionValue: document.getElementById('wattiva-consumption-val'),
+        hoursSlider: document.getElementById('wattiva-hours'),
+        hoursValue: document.getElementById('wattiva-hours-val')
+    };
+
+    // Calculate earnings
+    function wattivaCalculate() {
+        const annualEnergy = (wattivaState.annualKm * wattivaState.consumption) / 100;
+        const meetsEnergy = annualEnergy >= 100;
+        const meetsHours = wattivaState.pluggedHours >= 4;
+        
+        if (!meetsEnergy || !meetsHours) {
+            return { earnings: 0, annualEnergy, meetsEnergy, meetsHours };
+        }
+        
+        const hpProduct = wattivaState.pluggedHours * wattivaState.chargingPower;
+        const flexibility = hpProduct / (hpProduct + 84);
+        const baseReward = 0.096 * (annualEnergy - 100) * flexibility;
+        const earnings = Math.max(0, Math.min(250, Math.round(baseReward)));
+        
+        return { earnings, annualEnergy, meetsEnergy, meetsHours };
+    }
+
+    // Update display
+    function wattivaUpdate() {
+        const result = wattivaCalculate();
+        
+        elements.amount.textContent = `€${result.earnings}`;
+        elements.cta.textContent = `Začni zarábať €${result.earnings}/rok`;
+        
+        if (!result.meetsEnergy || !result.meetsHours) {
+            let warning = '';
+            if (!result.meetsEnergy && !result.meetsHours) {
+                warning = 'Potrebuješ minimálne 100 kWh/rok a 4h/deň pripojenia';
+            } else if (!result.meetsEnergy) {
+                warning = 'Potrebuješ minimálne 100 kWh/rok';
+            } else {
+                warning = 'Potrebuješ minimálne 4h/deň pripojenia';
+            }
+            elements.warning.textContent = warning;
+            elements.warning.style.display = 'block';
+        } else {
+            elements.warning.style.display = 'none';
+        }
+    }
+
+    // Event listeners
+    elements.kmSlider.addEventListener('input', function() {
+        wattivaState.annualKm = Number(this.value);
+        elements.kmValue.textContent = `${wattivaState.annualKm.toLocaleString()} km/rok`;
+        wattivaUpdate();
+    });
+
+    elements.consumptionSlider.addEventListener('input', function() {
+        wattivaState.consumption = Number(this.value);
+        elements.consumptionValue.textContent = `${wattivaState.consumption} kWh/100km`;
+        wattivaUpdate();
+    });
+
+    elements.hoursSlider.addEventListener('input', function() {
+        wattivaState.pluggedHours = Number(this.value);
+        elements.hoursValue.textContent = `${wattivaState.pluggedHours}h/deň`;
+        wattivaUpdate();
+        wattivaUpdateButtons();
+    });
+
+    // Button handlers
+    function wattivaUpdateButtons() {
+        // Hours buttons
+        document.querySelectorAll('[data-hours]').forEach(btn => {
+            const hours = Number(btn.getAttribute('data-hours'));
+            btn.classList.toggle('active', hours === wattivaState.pluggedHours);
+        });
+        
+        // Power buttons
+        document.querySelectorAll('[data-power]').forEach(btn => {
+            const power = Number(btn.getAttribute('data-power'));
+            btn.classList.toggle('active', power === wattivaState.chargingPower);
+        });
+    }
+
+    document.querySelectorAll('[data-hours]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const hours = Number(this.getAttribute('data-hours'));
+            wattivaState.pluggedHours = hours;
+            elements.hoursSlider.value = hours;
+            elements.hoursValue.textContent = `${hours}h/deň`;
+            wattivaUpdate();
+            wattivaUpdateButtons();
+        });
+    });
+
+    document.querySelectorAll('[data-power]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const power = Number(this.getAttribute('data-power'));
+            wattivaState.chargingPower = power;
+            wattivaUpdate();
+            wattivaUpdateButtons();
+        });
+    });
+
+    // Initialize
+    wattivaUpdate();
+    wattivaUpdateButtons();
+})();
+
+// Global signup function
+function wattivaSignup() {
+    // Redirect to testers form
+    window.open('https://www.wattiva.sk/#testers-form', '_blank');
+    
+    // Analytics
+    if (typeof gtag !== 'undefined') {
+        gtag('event', 'wattiva_calculator_click', {
+            'estimated_earnings': document.getElementById('wattiva-amount').textContent
+        });
+    }
+}
+</script>
