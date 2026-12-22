@@ -1,53 +1,113 @@
-# Wattiva EV Earnings Calculator
+# Wattiva-FlexValue-Calculator
 
-**Live App:** [https://new-chat-lpdr.bolt.host/](https://new-chat-lpdr.bolt.host/)
+A small web calculator that estimates how much an electric car driver could earn per year with Wattiva smart charging.
 
-Calculate your potential annual earnings with Wattiva's smart EV charging platform.
+**Status:** Prototype · **Authority:** `NONE`, calculates in the browser, stores nothing · **Owner:** UNKNOWN
 
-## How the Earnings Calculator Works
+![How it works: 1. Distance times consumption gives the yearly energy. 2. More hours and more power give a higher factor, up to 1. 3. Energy above 100 kWh x 0.096 € x flexibility factor. 4. The result never goes over 250 € a year.](docs/assets/how-it-works.svg)
 
-The calculator determines your potential annual earnings based on how you use your EV. Here's what it considers:
+<details><summary>The steps as text</summary><ol><li>Distance times consumption gives the yearly energy</li><li>More hours and more power give a higher factor, up to 1</li><li>Energy above 100 kWh x 0.096 € x flexibility factor</li><li>The result never goes over 250 € a year</li></ol></details>
 
-### Basic Requirements
-To qualify for earnings, you need to meet two minimum thresholds:
-- **Annual Energy Usage**: At least 100 kWh per year (based on your driving distance and vehicle efficiency)
-- **Daily Availability**: Your EV must be plugged in at least 4 hours per day on average
+## In 30 seconds
 
-### The Calculation Process
+- **What:** a React page and two single-file versions for websites. Everything runs in the visitor's browser.
+- **Why it matters:** it answers the first question every driver asks: what is in it for me?
+- **Not:** a quote or a contract. It is a simple estimate with fixed numbers.
 
-1. **Calculate Your Annual Energy**
-   - Takes your yearly driving distance (e.g., 20,000 km)
-   - Multiplies by your vehicle's energy consumption (e.g., 18 kWh per 100 km)
-   - Result: Your total annual energy usage (e.g., 3,600 kWh/year)
+## Agent card
 
-2. **Determine Your Flexibility Factor**
-   - Multiplies your daily plugged hours by your charging power (e.g., 14 hours × 7.4 kW = 103.6)
-   - Calculates flexibility: 103.6 ÷ (103.6 + 84) = 0.55 (55%)
-   - Higher flexibility means Wattiva can better optimize when to charge your vehicle
+```yaml
+repo: VoltiaSK/Wattiva-FlexValue-Calculator
+status: Prototype
+authority: NONE, calculates in the browser, stores nothing
+visibility: public
+canonical_repo: VoltiaSK/Wattiva-FlexValue-Calculator
+stack: [React 18, TypeScript, Vite, Tailwind CSS]
+entrypoints: [src/App.tsx, webflow-integration/wattiva-calculator-embed.html]
+run: npm run dev
+test: none   # npm run typecheck and npm run lint only
+deploy: by hand, paste the embed file into Webflow
+merge_to_default_deploys: unknown   # the demo address in the old README is hosted elsewhere
+config: none
+consumes: [four numbers typed by the visitor]
+produces: [an estimate in euros per year]
+ask_first:
+  - the rate, the cap or any other number in the formula. Visitors see it
+  - the text or the target of the button
+never:
+  - change the formula in one file only. It lives in five files: src/App.tsx and two embed and two widget files
+  - present the result as a guaranteed income
+  - add tracking or data collection without approval
+read_next: [src/App.tsx, webflow-integration/README.md]
+```
 
-3. **Calculate Base Reward**
-   - Takes your annual energy minus the 100 kWh threshold (e.g., 3,600 - 100 = 3,500 kWh)
-   - Multiplies by €0.096 per kWh reward rate (e.g., 3,500 × €0.096 = €336)
-   - Applies your flexibility factor (e.g., €336 × 0.55 = €185)
+## Quick start
 
-4. **Apply Maximum Cap**
-   - The final reward is capped at €250/year maximum
-   - In this example, your earnings would be €185/year
+You need Node.js. Commands come from `package.json`. Not run for this README.
 
-### Why This Matters
-The more flexible you are with charging times and the more energy you use, the more value you provide to the grid. Wattiva rewards you for allowing smart charging that helps balance renewable energy supply and demand.
+```bash
+npm install
+npm run dev          # local page
+npm run build        # files in dist/
+npm run typecheck
+```
 
-## Features
+- For a website, copy `webflow-integration/wattiva-calculator-embed.html` into an embed element.
+- The old README linked a demo at `new-chat-lpdr.bolt.host`. Whether a merge updates it is UNKNOWN.
 
-- Calculate annual earnings based on driving distance and charging habits
-- Adjust energy consumption, daily plugged hours, and charging power
-- Real-time earnings calculation with flexibility factor
-- Responsive design optimized for all devices
+## Key concepts
 
-## Tech Stack
+- **Formula** ([`src/App.tsx`](src/App.tsx)): `0.096 x (energy - 100) x factor`, never below 0 or above 250. The result is 0 for less than 4 plugged-in hours a day or less than 100 kWh a year.
+- **Flexibility factor**: `h x p / (h x p + 84)`, with hours per day `h` and power in kW `p`. It grows fast at first, then slowly.
+- **Embed file** ([`embed`](webflow-integration/wattiva-calculator-embed.html)): Slovak text, no build step, one button to the sign-up form.
 
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- Lucide React Icons
+## Repo structure
+
+```
+├── src/
+│   ├── App.tsx                page and formula
+│   ├── main.tsx               start
+│   └── index.css              styles
+├── webflow-integration/       files for a website, with a guide
+├── wattiva-calculator-embed.html    same file as in webflow-integration
+├── wattiva-calculator-widget.html   same file as in webflow-integration
+├── index.html                 page shell
+└── package.json               commands
+```
+
+## Where it fits in the Wattiva ecosystem
+
+A visitor tries the calculator, then signs up on the Wattiva website. The calculator sends nothing to Wattiva systems.
+
+```mermaid
+flowchart LR
+  V["Visitor"] -->|four numbers| C["FlexValue Calculator"]
+  C -->|estimate| V
+  C -->|button| W["Wattiva website, sign-up form"]
+  style C fill:#5B21B6,color:#fff,stroke:#5B21B6
+```
+
+| Repo | Direction | Contract | Evidence |
+|---|---|---|---|
+| Wattiva website | links to it | the button in the embed and widget files opens the sign-up form | `webflow-integration/README.md` |
+| Google Fonts (external) | loads | the embed page loads its fonts from Google | `wattiva-calculator-embed.html` |
+| Google Analytics (external) | optional | click event if the website already uses it | `wattiva-calculator-embed.html` |
+
+## Open TODOs
+
+| Action | Size | Source |
+|---|---|---|
+| Keep one copy of the embed and widget files. Today there are two of each | S | `webflow-integration/README.md` |
+| Add a test for the formula, so the copies cannot drift apart | S | `src/App.tsx` |
+| Remove the unused database library and rename the package | S | `package.json` |
+| Connect the button of the React page. It does nothing, unlike the button in the embed files | S | `src/App.tsx:220` |
+
+## Roadmap
+
+- **Now:** nothing in progress found (0 open issues, 0 open pull requests on 2026-12-22, last commit 2025-10-02).
+- **Next:** no documented plan found.
+- **Later:** no documented plan found.
+
+**Proposed (not agreed):** none.
+
+<sub>Verified against bfd2f21 on 2026-12-22.</sub>

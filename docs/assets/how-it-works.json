@@ -1,0 +1,93 @@
+{
+ "title": "From four sliders to euros per year",
+ "desc": "The visitor sets yearly distance, consumption, hours plugged in per day and charging power. The calculator works out yearly energy and a flexibility factor, checks two minimum limits, applies the rate and stops at the yearly maximum.",
+ "columns": [
+  "Driver sets",
+  "Calculator",
+  "Result"
+ ],
+ "nodes": [
+  {
+   "id": "km",
+   "label": "Distance, use",
+   "sub": "km per year, kWh per 100 km",
+   "col": 0,
+   "row": 0,
+   "kind": "human"
+  },
+  {
+   "id": "hr",
+   "label": "Hours, power",
+   "sub": "plugged in, kW",
+   "col": 0,
+   "row": 1,
+   "kind": "human"
+  },
+  {
+   "id": "en",
+   "label": "Yearly energy",
+   "sub": "at least 100 kWh",
+   "col": 1,
+   "row": 0,
+   "kind": "self"
+  },
+  {
+   "id": "fx",
+   "label": "Flexibility",
+   "sub": "at least 4 hours a day",
+   "col": 1,
+   "row": 1,
+   "kind": "self"
+  },
+  {
+   "id": "eu",
+   "label": "Estimate",
+   "sub": "0.096 € per kWh",
+   "col": 2,
+   "row": 0,
+   "kind": "self"
+  },
+  {
+   "id": "cp",
+   "label": "Yearly limit",
+   "sub": "at most 250 €",
+   "col": 2,
+   "row": 1,
+   "kind": "gate"
+  }
+ ],
+ "edges": [
+  {
+   "from": "km",
+   "to": "en",
+   "step": 1
+  },
+  {
+   "from": "hr",
+   "to": "fx",
+   "step": 2
+  },
+  {
+   "from": "en",
+   "to": "eu",
+   "step": 3
+  },
+  {
+   "from": "fx",
+   "to": "eu",
+   "step": 3
+  },
+  {
+   "from": "eu",
+   "to": "cp",
+   "step": 4
+  }
+ ],
+ "steps": [
+  "Distance times consumption gives the yearly energy",
+  "More hours and more power give a higher factor, up to 1",
+  "Energy above 100 kWh x 0.096 € x flexibility factor",
+  "The result never goes over 250 € a year"
+ ],
+ "footer": "Example: 20,000 km, 18 kWh per 100 km, 14 hours, 7.4 kW gives about 186 € a year."
+}
